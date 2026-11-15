@@ -13,10 +13,10 @@ import scala.util.NotGiven
 sealed trait Fact[T <: Any : NotTuple](using T: FactOps[T], F: Signature.SignType[Fact[T]]) extends WithSignature {
   self =>
 
-  type Src
+  type Origin
   val sample: T
 
-  def source: Fact.Source[Src]
+  def source: Fact.Source[Origin]
 
   def signature: Signature =
     F.signature.unite(T.signature)((f, t) => s"$f[$t]($sample)")
@@ -47,7 +47,7 @@ object Fact {
   )(using val scalarEv: ScalarFact[T], val factOps: FactOps[T], val sourceLocation: SourceLocation)
       extends Fact[T] {
     self =>
-    override type Src = T
+    override type Origin = T
     override val source: Source[T] = self
   }
 
@@ -56,7 +56,7 @@ object Fact {
       new Source(source.signature, T.empty, Some(source))
   }
 
-  sealed trait CanBeLiteral[T]
+  sealed trait CanBeLiteral[T] extends AnyRef
   object CanBeLiteral {
     given [T <: NonEmptyTuple] => NotGiven[TIsMapped[T]] => CanBeLiteral[T] =
       new CanBeLiteral[T] {}
@@ -70,22 +70,20 @@ object Fact {
     FactOps[I],
     ScalarFact[I]
   ) extends Fact.Source[I](Signature.Manual(sample.toString), sample, None) {
-    type Src = I
+    type Origin = I
   }
 
   object Literal {
     inline def apply[I : {CanBeLiteral, FactOps, ScalarFact}](inline i: I)(using SourceLocation): Literal[I] =
       new Literal(i)
-
-    def Unit(using SourceLocation): Literal[Unit] = Literal[Unit](())
   }
-  def unit: Fact[Unit] = Literal.Unit(using SourceLocation("", 0))
+  val unit: Fact[Unit] = new Literal[Unit](())(using SourceLocation("", 0))
 
   final case class Map[T, Q: FactOps](pred: Fact[T], map: T => Q, mapSign: Signature)(
     using val sourceLocation: SourceLocation
   ) extends Fact[Q] {
-    override type Src = pred.Src
-    override val source: Source[Src] = pred.source
+    override type Origin = pred.Origin
+    override val source: Source[Origin] = pred.source
 
     override val signature: Signature = Signature.DerivedBinary(pred.signature, mapSign, (s1, s2) => s"$s1 -> $s2")
     override val sample: Q            = map(pred.sample)

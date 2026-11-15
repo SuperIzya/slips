@@ -9,3 +9,5 @@ target/*
 .bloop/
 metals.sbt
 node-modules/*
+.agents/*
+AGENTS.md
