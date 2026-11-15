@@ -21,13 +21,17 @@ scalacOptions ++= Seq(
   "-no-indent",
   "-Wsafe-init",
   "-Yshow-suppressed-errors",
-  "--rewrite"
+  "-Xsemanticdb"
 )
 
 lazy val root = (project in file(".")).settings(
   name              := "slips",
   scalafmtOnCompile := true,
   Test / sources    := (Test / sources).dependsOn(Test / scalafmt).value,
+
   libraryDependencies ++= libraries,
-  testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework")
+  testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework"),
+
+  semanticdbEnabled := true,
+  semanticdbVersion := "4.9.8"
 )
